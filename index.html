@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #c8f04a;
+    --accent2: #f04a6e;
+    --text: #e8e8e8;
+    --muted: #666;
+    --achieved: #4af0a0;
+    --missed: #f04a6e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .date-badge {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── LAYOUT ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 73px);
+  }
+
+  /* ── FORM PANEL ── */
+  .form-panel {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .panel-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .field input,
+  .field textarea,
+  .field select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 11px 14px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+
+  .field input:focus,
+  .field textarea:focus,
+  .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .field textarea { min-height: 72px; }
+
+  /* goal toggle */
+  .goal-toggle {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .toggle-btn.yes.active {
+    background: rgba(74,240,160,0.12);
+    border-color: var(--achieved);
+    color: var(--achieved);
+  }
+
+  .toggle-btn.no.active {
+    background: rgba(240,74,110,0.12);
+    border-color: var(--missed);
+    color: var(--missed);
+  }
+
+  .submit-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0d0d0d;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .submit-btn:hover { opacity: 0.88; }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    padding: 36px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    overflow-y: auto;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .stat-value.green { color: var(--achieved); }
+  .stat-value.red   { color: var(--missed); }
+  .stat-value.accent { color: var(--accent); }
+
+  /* ── ENTRIES ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .filter-chip {
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+
+  .filter-chip.active {
+    background: var(--accent);
+    color: #0d0d0d;
+    border-color: var(--accent);
+  }
+
+  /* ── ENTRY CARD ── */
+  .entries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 24px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    animation: slideIn 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .entry-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--achieved);
+  }
+
+  .entry-card.missed::before { background: var(--missed); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .entry-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .entry-date {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+  }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .entry-field-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .entry-field-value {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    margin-top: 12px;
+    align-self: start;
+  }
+
+  .badge.achieved {
+    background: rgba(74,240,160,0.12);
+    color: var(--achieved);
+    border: 1px solid rgba(74,240,160,0.25);
+  }
+
+  .badge.missed {
+    background: rgba(240,74,110,0.12);
+    color: var(--missed);
+    border: 1px solid rgba(240,74,110,0.25);
+  }
+
+  .delete-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    line-height: 1;
+    transition: color 0.2s;
+    align-self: start;
+  }
+
+  .delete-btn:hover { color: var(--missed); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .empty-state .big {
+    font-family: 'DM Serif Display', serif;
+    font-size: 42px;
+    color: var(--border);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  /* ── RATING STARS ── */
+  .rating-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .star {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .star.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* streak bar */
+  .streak-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+  }
+
+  .streak-dots {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .streak-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--border);
+  }
+
+  .streak-dot.hit  { background: var(--achieved); }
+  .streak-dot.miss { background: var(--missed); }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .form-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .right-panel { padding: 24px 20px; }
+    header { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">track<span>it</span></div>
+  <div class="date-badge" id="hdrDate"></div>
+</header>
+
+<div class="shell">
+
+  <!-- ── FORM PANEL ── -->
+  <aside class="form-panel">
+    <div class="panel-label">New Entry</div>
+
+    <div class="field">
+      <label>Entry Title</label>
+      <input type="text" id="f-title" placeholder="e.g. Morning workout, study session…">
+    </div>
+
+    <div class="field">
+      <label>What I Did</label>
+      <textarea id="f-did" placeholder="Describe what you actually did…"></textarea>
+    </div>
+
+    <div class="field">
+      <label>What Was the Goal</label>
+      <textarea id="f-goal" placeholder="What were you trying to achieve?"></textarea>
+    </div>
+
+    <div class="field">
+      <label>What I Could Have Done Better</label>
+      <textarea id="f-better" placeholder="Honest reflection…"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Goal Achieved?</label>
+      <div class="goal-toggle">
+        <button class="toggle-btn yes" onclick="setGoal(true)">✓ Yes</button>
+        <button class="toggle-btn no"  onclick="setGoal(false)">✗ No</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Effort Rating</label>
+      <div class="rating-row" id="stars">
+        <div class="star" onclick="setRating(1)">1</div>
+        <div class="star" onclick="setRating(2)">2</div>
+        <div class="star" onclick="setRating(3)">3</div>
+        <div class="star" onclick="setRating(4)">4</div>
+        <div class="star" onclick="setRating(5)">5</div>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="addEntry()">+ Log Entry</button>
+  </aside>
+
+  <!-- ── RIGHT PANEL ── -->
+  <main class="right-panel">
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value accent" id="s-total">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Goals Hit</div>
+        <div class="stat-value green" id="s-hit">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Goals Missed</div>
+        <div class="stat-value red" id="s-miss">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Success Rate</div>
+        <div class="stat-value accent" id="s-rate">—</div>
+      </div>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak-bar">
+      <div class="section-title">Last 30 Entries — Goal Streak</div>
+      <div class="streak-dots" id="streak-dots"></div>
+    </div>
+
+    <!-- Entries -->
+    <div>
+      <div class="section-header">
+        <div class="section-title">Entries</div>
+        <div class="filter-row">
+          <button class="filter-chip active" onclick="filter('all', this)">All</button>
+          <button class="filter-chip" onclick="filter('achieved', this)">Achieved</button>
+          <button class="filter-chip" onclick="filter('missed', this)">Missed</button>
+        </div>
+      </div>
+      <div class="entries-list" id="entries-list">
+        <div class="empty-state">
+          <span class="big">∅</span>
+          No entries yet.<br>Log your first one →
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ── STATE ──
+  let entries = JSON.parse(localStorage.getItem('tracker_entries') || '[]');
+  let goalAchieved = null;
+  let rating = 0;
+  let activeFilter = 'all';
+
+  // ── INIT ──
+  document.getElementById('hdrDate').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+
+  render();
+
+  // ── GOAL TOGGLE ──
+  function setGoal(val) {
+    goalAchieved = val;
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(val ? '.toggle-btn.yes' : '.toggle-btn.no').classList.add('active');
+  }
+
+  // ── RATING ──
+  function setRating(n) {
+    rating = n;
+    document.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('on', i < n));
+  }
+
+  // ── ADD ENTRY ──
+  function addEntry() {
+    const title  = document.getElementById('f-title').value.trim();
+    const did    = document.getElementById('f-did').value.trim();
+    const goal   = document.getElementById('f-goal').value.trim();
+    const better = document.getElementById('f-better').value.trim();
+
+    if (!title) { alert('Please add a title.'); return; }
+
+    entries.unshift({
+      id: Date.now(),
+      title, did, goal, better,
+      achieved: goalAchieved,
+      rating,
+      date: new Date().toISOString()
+    });
+
+    save();
+    resetForm();
+    render();
+  }
+
+  function resetForm() {
+    ['f-title','f-did','f-goal','f-better'].forEach(id => document.getElementById(id).value = '');
+    goalAchieved = null;
+    rating = 0;
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.star').forEach(s => s.classList.remove('on'));
+  }
+
+  // ── FILTER ──
+  function filter(type, btn) {
+    activeFilter = type;
+    document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  // ── DELETE ──
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    save();
+    render();
+  }
+
+  // ── SAVE ──
+  function save() {
+    localStorage.setItem('tracker_entries', JSON.stringify(entries));
+  }
+
+  // ── RENDER ──
+  function render() {
+    renderStats();
+    renderStreak();
+    renderEntries();
+  }
+
+  function renderStats() {
+    const total = entries.length;
+    const hit   = entries.filter(e => e.achieved === true).length;
+    const miss  = entries.filter(e => e.achieved === false).length;
+    const rate  = total ? Math.round((hit / total) * 100) + '%' : '—';
+    document.getElementById('s-total').textContent = total;
+    document.getElementById('s-hit').textContent   = hit;
+    document.getElementById('s-miss').textContent  = miss;
+    document.getElementById('s-rate').textContent  = rate;
+  }
+
+  function renderStreak() {
+    const last30 = entries.slice(0, 30);
+    const container = document.getElementById('streak-dots');
+    container.innerHTML = last30.map(e => {
+      const cls = e.achieved === true ? 'hit' : e.achieved === false ? 'miss' : '';
+      return `<div class="streak-dot ${cls}" title="${e.title}"></div>`;
+    }).join('');
+  }
+
+  function renderEntries() {
+    const list = document.getElementById('entries-list');
+    let filtered = entries;
+    if (activeFilter === 'achieved') filtered = entries.filter(e => e.achieved === true);
+    if (activeFilter === 'missed')   filtered = entries.filter(e => e.achieved === false);
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty-state"><span class="big">∅</span>${activeFilter === 'all' ? 'No entries yet.<br>Log your first one →' : 'No entries in this category.'}</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(e => {
+      const d = new Date(e.date);
+      const ds = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' }).toUpperCase();
+      const ts = d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+      const achievedClass = e.achieved === true ? '' : e.achieved === false ? 'missed' : '';
+      const badge = e.achieved === true
+        ? `<span class="badge achieved">✓ Goal Achieved</span>`
+        : e.achieved === false
+        ? `<span class="badge missed">✗ Goal Missed</span>`
+        : '';
+      const stars = e.rating ? '◆'.repeat(e.rating) + '◇'.repeat(5 - e.rating) : '';
+      return `
+        <div class="entry-card ${achievedClass}">
+          <div>
+            <div class="entry-title">${esc(e.title)}</div>
+            <div class="entry-date">${ds} · ${ts}${stars ? ' · ' + stars : ''}</div>
+            <div class="entry-grid">
+              ${e.did    ? `<div><div class="entry-field-label">What I Did</div><div class="entry-field-value">${esc(e.did)}</div></div>` : ''}
+              ${e.goal   ? `<div><div class="entry-field-label">The Goal</div><div class="entry-field-value">${esc(e.goal)}</div></div>` : ''}
+              ${e.better ? `<div style="grid-column:1/-1"><div class="entry-field-label">Could Have Done Better</div><div class="entry-field-value">${esc(e.better)}</div></div>` : ''}
+            </div>
+            ${badge}
+          </div>
+          <button class="delete-btn" onclick="deleteEntry(${e.id})" title="Delete">×</button>
+        </div>`;
+    }).join('');
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
